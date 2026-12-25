@@ -601,15 +601,15 @@ module sd_card_stream (
                                 root_has_bins <= 1'b1;
 
                             if (is_subdir && sub_cnt < 3'd7) begin
-                                folder_cluster[sub_cnt + 3'd1] <= {sec_rdata[3:0], tmp32[23:0]};
+                                folder_cluster[sub_cnt] <= {sec_rdata[3:0], tmp32[23:0]};
                                 parse_step <= 7'd16; // Write 8-char folder name
                             end else begin
                                 parse_step <= 7'd24; // Advance entry
                             end
                         end else if (parse_step[4:0] < 5'd24) begin
-                            // Write 8-char folder name into folder_names[(sub_cnt+1)*8 + k]
+                            // Write 8-char folder name into folder_names[sub_cnt*8 + k]
                             fld_we    <= 1'b1;
-                            fld_waddr <= {sub_cnt + 3'd1, parse_step[2:0]};
+                            fld_waddr <= {sub_cnt, parse_step[2:0]};
                             fld_wdata <= entry_name[parse_step[2:0]][6:0];
                             if (parse_step[4:0] == 5'd23) begin
                                 sub_cnt    <= sub_cnt + 3'd1;
@@ -639,11 +639,11 @@ module sd_card_stream (
                     end
                 end
 
-                // Prepare Folder 0 ("ROOT    ") & Start Scanning Active Folder
+                // Append "ROOT    " only if root has .BIN files; otherwise skip empty ROOT
                 ST_START_FLD: begin
-                    if (parse_step[3:0] < 4'd8) begin
+                    if ((root_has_bins || sub_cnt == 3'd0) && parse_step[3:0] < 4'd8) begin
                         fld_we    <= 1'b1;
-                        fld_waddr <= {3'd0, parse_step[2:0]};
+                        fld_waddr <= {sub_cnt, parse_step[2:0]};
                         case (parse_step[2:0])
                             3'd0: fld_wdata <= "R";
                             3'd1: fld_wdata <= "O";
@@ -653,15 +653,24 @@ module sd_card_stream (
                         endcase
                         parse_step <= parse_step + 7'd1;
                     end else begin
-                        num_folders   <= {1'b0, sub_cnt} + 4'd1;
+                        if (root_has_bins)
+                            folder_cluster[sub_cnt] <= root_clus;
+                        num_folders   <= root_has_bins ? ({1'b0, sub_cnt} + 4'd1) :
+                                         (sub_cnt > 3'd0 ? {1'b0, sub_cnt} : 4'd1);
                         num_tracks    <= 5'd0;
                         dir_sec_idx   <= 8'd0;
                         dir_entry_idx <= 4'd0;
                         parse_step    <= 7'd0;
                         ram_wait      <= 2'd0;
-                        target_lba    <= data_start_lba + ((folder_cluster[folder_idx] - 32'd2) * {24'd0, sec_per_clus});
-                        ret_state     <= ST_SCAN_FLD;
-                        state         <= ST_RD_START;
+                        if (!root_has_bins && sub_cnt == 3'd0) begin
+                            no_tracks        <= 1'b1;
+                            sd_stream_active <= 1'b0;
+                            state            <= ST_NO_TRACK;
+                        end else begin
+                            target_lba <= data_start_lba + (((root_has_bins && folder_idx == sub_cnt ? root_clus : folder_cluster[folder_idx]) - 32'd2) * {24'd0, sec_per_clus});
+                            ret_state  <= ST_SCAN_FLD;
+                            state      <= ST_RD_START;
+                        end
                     end
                 end
 
