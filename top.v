@@ -224,7 +224,7 @@ module top (
         .sd_reading      (sd_reading),
         .sd_error        (sd_error),
         .song_progress   (song_progress),
-        .elapsed_sec     (elapsed_sec),
+        .elapsed_sec     (osd_elapsed_sec),
         .meta_addr       (meta_addr),
         .meta_char       (meta_char),
         .fld_char_idx    (fld_char_idx),
@@ -259,6 +259,28 @@ module top (
         .vu_level   (vu_level)
     );
 
+    // Demo Mode Elapsed Time Counter (60 Hz)
+    reg [5:0] demo_60_cnt = 6'd0;
+    reg [8:0] demo_elapsed_sec = 9'd0;
+    always @(posedge clk_pixel or negedge pll_lock) begin
+        if (!pll_lock) begin
+            demo_60_cnt      <= 6'd0;
+            demo_elapsed_sec <= 9'd0;
+        end else if (sd_stream_active || no_tracks || track_changed) begin
+            demo_60_cnt      <= 6'd0;
+            demo_elapsed_sec <= 9'd0;
+        end else if (tick_60hz && !is_paused) begin
+            if (demo_60_cnt >= 6'd59) begin
+                demo_60_cnt      <= 6'd0;
+                demo_elapsed_sec <= demo_elapsed_sec + 9'd1;
+            end else begin
+                demo_60_cnt <= demo_60_cnt + 6'd1;
+            end
+        end
+    end
+
+    wire [8:0] osd_elapsed_sec = sd_stream_active ? elapsed_sec : demo_elapsed_sec;
+
     // --------------------------------------------------------------------------
     // 6. Commodore 64 Segmented LED VU Meters & Retro OSD Engine
     // --------------------------------------------------------------------------
@@ -283,7 +305,7 @@ module top (
         .no_tracks       (no_tracks),
         .sd_error        (sd_error),
         .song_progress   (song_progress),
-        .elapsed_sec     (elapsed_sec),
+        .elapsed_sec     (osd_elapsed_sec),
         .meta_addr       (meta_addr),
         .meta_char       (meta_char),
         .fld_char_idx    (fld_char_idx),

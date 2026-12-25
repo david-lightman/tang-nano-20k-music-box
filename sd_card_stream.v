@@ -295,6 +295,7 @@ module sd_card_stream (
     reg [31:0] tmp32          = 32'd0;
     reg [1:0]  ram_wait       = 2'd0;
     reg        spi_armed      = 1'b0;
+    reg [3:0]  cmd0_retries   = 4'd0;
 
     // Directory Entry Scratch
     reg [7:0]  entry_name [0:10];
@@ -362,6 +363,7 @@ module sd_card_stream (
             parse_step             <= 7'd0;
             ram_wait               <= 2'd0;
             spi_armed              <= 1'b0;
+            cmd0_retries           <= 4'd0;
             root_has_bins          <= 1'b0;
             sub_cnt                <= 3'd0;
             for (i = 0; i < 8; i = i + 1)
@@ -922,6 +924,11 @@ module sd_card_stream (
                                             if (rx_data == 8'h01) begin
                                                 init_step    <= INIT_CMD8;
                                                 cmd_frame    <= 48'h48_00_00_01_AA_87;
+                                                cmd_byte_idx <= 3'd5;
+                                                state        <= ST_CS_GAP;
+                                            end else if (cmd0_retries < 4'd15) begin
+                                                cmd0_retries <= cmd0_retries + 4'd1;
+                                                cmd_frame    <= 48'h40_00_00_00_00_95;
                                                 cmd_byte_idx <= 3'd5;
                                                 state        <= ST_CS_GAP;
                                             end else begin
