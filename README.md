@@ -1,5 +1,7 @@
 # Commodore 64 Retro Music Box (Sipeed Tang Nano 20K)
 
+![Commodore 64 Music Box HDMI Output](screenshot.jpg)
+
 A standalone, pure-silicon Commodore 64 (MOS 6581 SID) chiptune player for the **Sipeed Tang Nano 20K** (Gowin GW2AR-18 FPGA), outputting 720×480p @ 60 Hz HDMI video and 48.000 kHz 16-bit stereo L-PCM digital audio.
 
 * **100% Baremetal RTL:** No OS, no soft-core CPU—hardware FAT32 SD streamer, MOS 6581 synthesizer, and HDMI OSD in Verilog/SystemVerilog.
@@ -26,24 +28,35 @@ On macOS (replace `diskX` with your SD card identifier from `diskutil list`):
 diskutil eraseDisk FAT32 MUSICBOX MBRFormat /dev/diskX
 ```
 
-### 2. Convert `.sid` Files to `SID25` `.BIN` Format
-Use [`sid2bin.py`](sid2bin.py) (requires `py65`: `pip3 install py65`) to execute any standard Commodore 64 `.sid` file via 6502 emulation and export a 25-byte/frame `SID25` `.BIN` file:
+### 2. Organize Your `./sid_library` Folder
+Place your `.sid` (or pre-converted `.bin`) files in `./sid_library`:
+* **Root tracks:** `./sid_library/Commando.sid`, `./sid_library/Cybernoid_II.sid` (up to 16 tracks in `ROOT`).
+* **Optional subfolders:** `./sid_library/Hubbard/Monty_on_the_Run.sid`, `./sid_library/Tel/Myth.sid` (up to 7 subfolders, up to 16 tracks each).
 
-```python
-from sid2bin import dump_sid_frames
-dump_sid_frames("path/to/Tune.sid", "/Volumes/MUSICBOX/TUNE01.BIN", num_frames=4500)
-```
-Or run `python3 sid2bin.py /Volumes/MUSICBOX` to convert the bundled HVSC tracks into `sd_image/` or directly onto the card.
+You can browse and download thousands of classic C64 `.sid` files from:
+* **DeepSID** (interactive web player + `.sid` download): `https://deepsid.chordian.net/`
+* **HVSC (High Voltage SID Collection):** `https://www.hvsc.c64.org/`
 
-### 3. Organize Tracks & Optional Folders
-* **Flat (No Folders):** Place `.BIN` files directly in the root of `MUSICBOX` (up to 16 tracks). `TRACK SELECT` will browse all `.BIN` files in `ROOT`.
-* **With Folders (Optional):** Create up to **7 subfolders** in the root of `MUSICBOX` (e.g., `HUBBARD/`, `GALWAY/`, `TEL/`, `DEMOS/`—up to 8 characters in 8.3 FAT32 naming) and place up to **16 `.BIN` files** inside each folder.
-  * Note: The hardware automatically ignores macOS `._*` AppleDouble files and hidden dot-folders, and reads each track's **Title** and **Artist** directly from its `SID25` header.
+### 3. Import to the SD Card with `import_sd.py`
+`import_sd.py` treats your chosen source directory as `ROOT`, converts `.sid` files to `SID25` `.BIN` format (using `py65`: `pip3 install py65`), auto-detects song loops (or uses `Songlengths.md5` / `--default-time`), and writes `PLAYLIST.JSON` & `PLAYLIST.TXT` alongside the folders:
 
-### 4. Clean macOS Hidden Files & Eject
-Before ejecting on macOS, you can optionally strip AppleDouble `._*` files and eject cleanly:
 ```bash
-dot_clean -m /Volumes/MUSICBOX
+# Automatic import (loop detection + sane defaults):
+python3 import_sd.py ./sid_library /Volumes/MUSICBOX --clean
+
+# Interactive interview mode (confirm or override subtune, title, artist, or MM:SS duration):
+python3 import_sd.py ./sid_library /Volumes/MUSICBOX --interview
+
+# Optional: disable or customize the 3-second end-of-track fade-out (default: 3s):
+python3 import_sd.py ./sid_library /Volumes/MUSICBOX --fade-out 0
+
+# Optional: use an HVSC Songlengths.md5 file for exact official durations:
+python3 import_sd.py ./sid_library /Volumes/MUSICBOX --songlengths Songlengths.md5
+```
+
+### 4. Eject Cleanly
+`import_sd.py` automatically runs `dot_clean -m` on macOS to strip AppleDouble `._*` files. Eject before moving the card to the Tang Nano 20K:
+```bash
 sync && diskutil eject /Volumes/MUSICBOX
 ```
 

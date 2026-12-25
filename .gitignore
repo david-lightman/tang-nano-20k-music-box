@@ -1,6 +1,8 @@
 out/
 build/
+.cache/
 sids/
+sid_library/
 sd_image/
 __pycache__/
 *.fs

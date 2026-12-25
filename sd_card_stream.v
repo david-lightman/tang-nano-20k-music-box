@@ -30,6 +30,7 @@ module sd_card_stream (
 
     // SID Register Stream Output
     output reg         sd_stream_active,// 1 = Streaming real SID25 file from SD
+    output reg         track_finished,  // 1-cycle pulse when track reaches end
     output reg  [4:0]  sid_addr,
     output reg  [7:0]  sid_data,
     output reg         sid_n_cs,
@@ -324,12 +325,15 @@ module sd_card_stream (
     wire [8:0]  dir_off  = {dir_entry_idx, 5'd0};
     wire [8:0]  fat_off  = {cur_cluster[6:0], 2'b00};
 
-    // Valid name check: ignore empty(0x00), deleted(0xE5), dot('.'), macOS AppleDouble('_')
+    // Valid name check: ignore empty(0x00), deleted(0xE5), dot('.'), macOS AppleDouble('_'),
+    // Hidden(0x02), System(0x04), VolumeID(0x08), and legacy INDEX.BIN
     wire valid_first_char = (entry_name[0] != 8'h00) && (entry_name[0] != 8'hE5) &&
                             (entry_name[0] != ".")   && (entry_name[0] != "_");
     wire is_bin_ext       = (entry_name[8] == "B") && (entry_name[9] == "I") && (entry_name[10] == "N");
-    wire is_bin_file      = valid_first_char && ((entry_attr & 8'h18) == 8'h00) && is_bin_ext;
-    wire is_subdir        = valid_first_char && ((entry_attr & 8'h18) == 8'h10);
+    wire is_index_bin     = (entry_name[0] == "I") && (entry_name[1] == "N") && (entry_name[2] == "D") &&
+                            (entry_name[3] == "E") && (entry_name[4] == "X") && (entry_name[5] == " ");
+    wire is_bin_file      = valid_first_char && ((entry_attr & 8'h1E) == 8'h00) && is_bin_ext && !is_index_bin;
+    wire is_subdir        = valid_first_char && ((entry_attr & 8'h1E) == 8'h10);
 
     integer i;
 
@@ -344,6 +348,7 @@ module sd_card_stream (
             sd_error               <= 1'b0;
             no_tracks              <= 1'b0;
             sd_stream_active       <= 1'b0;
+            track_finished         <= 1'b0;
             num_folders            <= 4'd1;
             num_tracks             <= 5'd0;
             song_progress          <= 8'd0;
@@ -372,6 +377,7 @@ module sd_card_stream (
                 track_cluster[i]  <= 32'd0;
         end else begin
             trigger_sid_burst  <= 1'b0;
+            track_finished     <= 1'b0;
             clear_folder_latch <= 1'b0;
             clear_track_latch  <= 1'b0;
             sec_we             <= 1'b0;
@@ -394,7 +400,8 @@ module sd_card_stream (
                     end else if (tick_50hz && !is_paused) begin
                         trigger_sid_burst <= 1'b1;
                         if (frame_idx + 32'd1 >= total_frames) begin
-                            state <= ST_LOAD_TRACK;
+                            track_finished <= 1'b1;
+                            state          <= ST_NO_TRACK; // Wait for button_ctrl track_changed pulse
                         end else begin
                             frame_idx <= frame_idx + 32'd1;
                             if (prog_cnt + 24'd1 >= prog_step) begin

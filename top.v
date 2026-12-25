@@ -158,6 +158,7 @@ module top (
     wire       is_muted;
     wire       folder_changed;
     wire       track_changed;
+    wire       track_finished;
 
     wire [3:0] num_folders;
     wire [4:0] num_tracks;
@@ -172,6 +173,7 @@ module top (
         .btn_s2_raw    (btn_s2),
         .num_folders   (num_folders),
         .num_tracks    (num_tracks),
+        .track_finished(track_finished),
         .volume        (volume),
         .folder_idx    (folder_idx),
         .track_idx     (track_idx),
@@ -213,6 +215,7 @@ module top (
         .sd_sck          (sd_sck),
         .sd_miso         (sd_miso),
         .sd_stream_active(sd_stream_active),
+        .track_finished  (track_finished),
         .sid_addr        (sd_sid_addr),
         .sid_data        (sd_sid_data),
         .sid_n_cs        (sd_sid_n_cs),

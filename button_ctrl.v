@@ -18,6 +18,7 @@ module button_ctrl #(
     input  wire       btn_s2_raw,     // Active High (Tang Nano 20K S2, pulldown)
     input  wire [3:0] num_folders,    // Dynamic folder count (1..8)
     input  wire [4:0] num_tracks,     // Dynamic track count in active folder (0..16)
+    input  wire       track_finished, // 1-cycle pulse from SD streamer at end of song
     output reg  [3:0] volume,         // 0..15 (Default: 12 / 80%)
     output reg  [2:0] folder_idx,     // 0..7
     output reg  [3:0] track_idx,      // 0..15
@@ -87,6 +88,12 @@ module button_ctrl #(
         end else begin
             folder_changed <= 1'b0;
             track_changed  <= 1'b0;
+
+            // Auto-advance to next track when current song finishes
+            if (track_finished && num_tracks > 5'd0) begin
+                track_idx     <= (track_idx >= max_track) ? 4'd0 : (track_idx + 4'd1);
+                track_changed <= 1'b1;
+            end
 
             if (tick_100hz) begin
                 // Clamp indices if SD folder/track count shrinks

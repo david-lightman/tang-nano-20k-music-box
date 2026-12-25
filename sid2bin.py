@@ -48,7 +48,7 @@ def parse_sid(filepath):
     }
 
 
-def dump_sid_frames(sid_path, out_bin_path, num_frames=4500, subtune=None):
+def dump_sid_frames(sid_path, out_bin_path, max_frames=15000, subtune=None):
     info = parse_sid(sid_path)
     song_idx = (subtune if subtune is not None else info["start_song"]) - 1
 
@@ -108,9 +108,23 @@ def dump_sid_frames(sid_path, out_bin_path, num_frames=4500, subtune=None):
             play_addr = mem[0xFFFE] | (mem[0xFFFF] << 8)
 
     frames = []
-    for _ in range(num_frames):
+    window_seen = {}
+    min_loop_frames = 1500  # 30s minimum before checking for loop
+    win_len = 25            # 0.5s frame window signature
+
+    for f_idx in range(max_frames):
         call_subroutine(play_addr, a_reg=0, max_steps=50000)
-        frames.append(bytes(sid_regs))
+        fr = bytes(sid_regs)
+        frames.append(fr)
+        if f_idx >= win_len:
+            sig = b"".join(frames[f_idx - win_len : f_idx])
+            if f_idx >= min_loop_frames and sig in window_seen:
+                first_idx = window_seen[sig]
+                if f_idx - first_idx >= 1000:  # Genuine song loop (>= 20s)
+                    frames = frames[: f_idx - win_len]
+                    break
+            elif sig not in window_seen:
+                window_seen[sig] = f_idx
 
     # Write SID25 .BIN file (512-byte header + 25-byte/frame stream, sector-padded)
     title_b = info["name"].upper()[:31].encode("ascii", errors="replace").ljust(32, b"\x00")
@@ -137,9 +151,10 @@ def dump_sid_frames(sid_path, out_bin_path, num_frames=4500, subtune=None):
 
     # Compute simple activity check (unique frames)
     unique_frames = len(set(frames))
+    dur_sec = len(frames) // 50
     print(
         f"  [+] {info['name']} ({info['author']}) -> {out_bin_path}: "
-        f"{len(frames)} frames ({unique_frames} unique), {total_kb} KB"
+        f"{len(frames)} frames ({dur_sec // 60}:{dur_sec % 60:02d}, {unique_frames} unique), {total_kb} KB"
     )
     return info, len(frames), total_kb
 
@@ -160,4 +175,4 @@ if __name__ == "__main__":
     for out_name, sid_file, subtune in tracks:
         sid_path = os.path.join(sids_dir, sid_file)
         out_path = os.path.join(out_dir, out_name)
-        dump_sid_frames(sid_path, out_path, num_frames=4500, subtune=subtune)
+        dump_sid_frames(sid_path, out_path, max_frames=15000, subtune=subtune)
