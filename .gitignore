@@ -1,0 +1,9 @@
+out/
+build/
+sids/
+sd_image/
+__pycache__/
+*.fs
+*.json
+*.log
+.DS_Store
