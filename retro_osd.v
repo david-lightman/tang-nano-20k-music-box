@@ -155,13 +155,13 @@ module retro_osd (
                     6'd5:  text_char = "M"; 6'd6:  text_char = "O"; 6'd7:  text_char = "D";
                     6'd8:  text_char = "E"; 6'd9:  text_char = ":"; 6'd10: text_char = " ";
                     default: begin
-                        if (is_muted) begin
+                        if (is_paused) begin
                             case (col_idx)
-                                6'd11: text_char = "M"; 6'd12: text_char = "U"; 6'd13: text_char = "T";
-                                6'd14: text_char = "E"; 6'd15: text_char = "D"; 6'd16: text_char = " ";
-                                6'd17: text_char = "("; 6'd18: text_char = "S"; 6'd19: text_char = "1";
-                                6'd20: text_char = "+"; 6'd21: text_char = "S"; 6'd22: text_char = "2";
-                                6'd23: text_char = ")";
+                                6'd11: text_char = "P"; 6'd12: text_char = "A"; 6'd13: text_char = "U";
+                                6'd14: text_char = "S"; 6'd15: text_char = "E"; 6'd16: text_char = "D";
+                                6'd17: text_char = " "; 6'd18: text_char = "("; 6'd19: text_char = "S";
+                                6'd20: text_char = "1"; 6'd21: text_char = "+"; 6'd22: text_char = "S";
+                                6'd23: text_char = "2"; 6'd24: text_char = ")";
                                 default: text_char = " ";
                             endcase
                         end else begin
@@ -290,7 +290,8 @@ module retro_osd (
                     6'd17: text_char = "O"; 6'd18: text_char = "D"; 6'd19: text_char = "E"; 6'd20: text_char = " ";
                     6'd21: text_char = "|"; 6'd22: text_char = " "; 6'd23: text_char = "S"; 6'd24: text_char = "1";
                     6'd25: text_char = "+"; 6'd26: text_char = "S"; 6'd27: text_char = "2"; 6'd28: text_char = ":";
-                    6'd29: text_char = "M"; 6'd30: text_char = "U"; 6'd31: text_char = "T"; 6'd32: text_char = "E";
+                    6'd29: text_char = "P"; 6'd30: text_char = "A"; 6'd31: text_char = "U"; 6'd32: text_char = "S";
+                    6'd33: text_char = "E";
                     default: text_char = " ";
                 endcase
             end

@@ -5,7 +5,7 @@
 //     1: Folder   (S1 = Prev Folder, S2 = Next Folder)
 //     2: Track    (S1 = Prev Track,  S2 = Next Track)
 //     3: Playback (S1 = Restart,     S2 = Pause / Play)
-// - Press Both S1 + S2: Toggle Mute
+// - Press Both S1 + S2: Toggle Pause
 // ==============================================================================
 `default_nettype none
 
@@ -95,11 +95,11 @@ module button_ctrl #(
                 if ({1'b0, track_idx} > {1'b0, max_track})
                     track_idx <= 4'd0;
 
-                // --- Simultaneous S1 + S2 Chord: Toggle Mute ---
+                // --- Simultaneous S1 + S2 Chord: Toggle Pause ---
                 if (s1_pressed && s2_pressed) begin
                     if (!chord_active) begin
                         chord_active <= 1'b1;
-                        is_muted     <= ~is_muted;
+                        is_paused    <= ~is_paused;
                     end
                     s1_was_held <= 1'b1;
                     s2_was_held <= 1'b1;

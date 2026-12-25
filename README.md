@@ -14,7 +14,7 @@ A standalone, pure-silicon Commodore 64 (MOS 6581 SID) chiptune player for the *
   2. **Folder Select:** `S1` = Prev Folder, `S2` = Next Folder
   3. **Track Select:** `S1` = Prev Track, `S2` = Next Track
   4. **Playback:** `S1` = Restart Track, `S2` = Pause / Play
-* **Press `S1 + S2` together:** Toggle **Mute** (audio & meters drop to 0 while playback continues).
+* **Press `S1 + S2` together:** Toggle **Pause** (pauses playback & drops audio/meters to 0).
 
 ---
 
