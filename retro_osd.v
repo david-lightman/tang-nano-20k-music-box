@@ -60,32 +60,6 @@ module retro_osd (
     wire [6:0] trk_tens = (trk_num >= 5'd10) ? "1" : "0";
     wire [6:0] trk_ones = (trk_num >= 5'd10) ? (7'h30 + {2'd0, trk_num - 5'd10}) : (7'h30 + {2'd0, trk_num});
 
-    // Elapsed MM:SS lookup without hardware divider
-    reg [3:0] el_min;
-    reg [5:0] el_sec_rem;
-    always @(*) begin
-        if      (elapsed_sec >= 9'd480) begin el_min = 4'd8; el_sec_rem = elapsed_sec - 9'd480; end
-        else if (elapsed_sec >= 9'd420) begin el_min = 4'd7; el_sec_rem = elapsed_sec - 9'd420; end
-        else if (elapsed_sec >= 9'd360) begin el_min = 4'd6; el_sec_rem = elapsed_sec - 9'd360; end
-        else if (elapsed_sec >= 9'd300) begin el_min = 4'd5; el_sec_rem = elapsed_sec - 9'd300; end
-        else if (elapsed_sec >= 9'd240) begin el_min = 4'd4; el_sec_rem = elapsed_sec - 9'd240; end
-        else if (elapsed_sec >= 9'd180) begin el_min = 4'd3; el_sec_rem = elapsed_sec - 9'd180; end
-        else if (elapsed_sec >= 9'd120) begin el_min = 4'd2; el_sec_rem = elapsed_sec - 9'd120; end
-        else if (elapsed_sec >= 9'd60)  begin el_min = 4'd1; el_sec_rem = elapsed_sec - 9'd60;  end
-        else                            begin el_min = 4'd0; el_sec_rem = elapsed_sec[5:0];   end
-    end
-
-    reg [3:0] el_sec_tens;
-    reg [3:0] el_sec_ones;
-    always @(*) begin
-        if      (el_sec_rem >= 6'd50) begin el_sec_tens = 4'd5; el_sec_ones = el_sec_rem - 6'd50; end
-        else if (el_sec_rem >= 6'd40) begin el_sec_tens = 4'd4; el_sec_ones = el_sec_rem - 6'd40; end
-        else if (el_sec_rem >= 6'd30) begin el_sec_tens = 4'd3; el_sec_ones = el_sec_rem - 6'd30; end
-        else if (el_sec_rem >= 6'd20) begin el_sec_tens = 4'd2; el_sec_ones = el_sec_rem - 6'd20; end
-        else if (el_sec_rem >= 6'd10) begin el_sec_tens = 4'd1; el_sec_ones = el_sec_rem - 6'd10; end
-        else                          begin el_sec_tens = 4'd0; el_sec_ones = el_sec_rem[3:0];  end
-    end
-
     reg [6:0] text_char;
 
     always @(*) begin
@@ -338,16 +312,12 @@ module retro_osd (
             end
 
             // ------------------------------------------------------------------
-            // Row 24: TIME: MM:SS (Cols 6..15)
+            // Row 24: TIME: (Cols 6..10) + Horizontal Progress Bar
             // ------------------------------------------------------------------
             5'd24: begin
                 case (col_idx)
                     6'd6:  text_char = "T"; 6'd7:  text_char = "I"; 6'd8:  text_char = "M";
-                    6'd9:  text_char = "E"; 6'd10: text_char = ":"; 6'd11: text_char = " ";
-                    6'd12: text_char = 7'h30 + {3'd0, el_min};
-                    6'd13: text_char = ":";
-                    6'd14: text_char = 7'h30 + {3'd0, el_sec_tens};
-                    6'd15: text_char = 7'h30 + {3'd0, el_sec_ones};
+                    6'd9:  text_char = "E"; 6'd10: text_char = ":";
                     default: text_char = " ";
                 endcase
             end
@@ -398,11 +368,11 @@ module retro_osd (
                         (cx >= 10'd462 && cx < vol_fill_end) &&
                         (cy >= 10'd116 && cy <= 10'd122);
 
-    // Song TIME Bar: Row 24, right of TIME: MM:SS (X: 280..539, Y: 386..396)
-    wire [9:0] prog_fill_end = 10'd282 + {2'd0, song_progress};
-    wire is_prog_frame = (cx >= 10'd280 && cx <= 10'd539) && (cy >= 10'd386 && cy <= 10'd396);
+    // Song TIME Bar: Row 24, right of TIME: (X: 200..459, Y: 386..396)
+    wire [9:0] prog_fill_end = 10'd202 + {2'd0, song_progress};
+    wire is_prog_frame = (cx >= 10'd200 && cx <= 10'd459) && (cy >= 10'd386 && cy <= 10'd396);
     wire is_prog_fill  = sd_stream_active && (song_progress > 8'd0) &&
-                         (cx >= 10'd282 && cx < prog_fill_end) &&
+                         (cx >= 10'd202 && cx < prog_fill_end) &&
                          (cy >= 10'd388 && cy <= 10'd394);
 
     // --------------------------------------------------------------------------
